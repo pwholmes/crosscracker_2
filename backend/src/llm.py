@@ -10,7 +10,7 @@ import logging
 
 from config import LLM_DEFAULT_CONFIDENCE, LLM_MAX_CANDIDATES, LLM_MAX_SEARCH_LEVEL, LLM_PROVIDER_NAME
 from model import Entry, Candidate
-from providers import OllamaProvider, ClaudeProvider
+from providers import OllamaProvider, AnthropicProvider, OpenAIProvider, OpenRouterProvider
 from llm_provider import LLMProvider
 
 logger = logging.getLogger("src.llm")
@@ -23,7 +23,7 @@ class LLM:
     """
     Factory and public interface for crossword solver LLM interactions.
     
-    Delegates to the configured provider (Ollama or Claude) based on LLM_PROVIDER env var.
+    Delegates to the configured provider based on the LLM_PROVIDER environment variable.
     """
     
     MAX_SEARCH_LEVEL: int = LLM_MAX_SEARCH_LEVEL
@@ -39,18 +39,26 @@ class LLM:
         
         LLM_PROVIDER env var controls which backend is used:
         - "ollama" (default): Use local Ollama instance
-        - "claude": Use Anthropic Claude API
+        - "anthropic": Use Anthropic Claude API
+        - "openai": Use OpenAI API
+        - "openrouter": Use OpenRouter API
         """
         provider_name = LLM_PROVIDER_NAME
         
-        if provider_name == "claude":
-            logger.info("Initializing Claude provider")
-            LLM._provider = ClaudeProvider()
+        if provider_name == "openai":
+            logger.info("Initializing OpenAI provider")
+            LLM._provider = OpenAIProvider()
+        elif provider_name == "openrouter":
+            logger.info("Initializing OpenRouter provider")
+            LLM._provider = OpenRouterProvider()
+        elif provider_name == "anthropic":
+            logger.info("Initializing Anthropic provider")
+            LLM._provider = AnthropicProvider()
         elif provider_name == "ollama":
             logger.info("Initializing Ollama provider")
             LLM._provider = OllamaProvider()
         else:
-            raise ValueError(f"Unknown LLM provider: {provider_name}. Use 'ollama' or 'claude'.")
+            raise ValueError(f"Unknown LLM provider: {provider_name}. Use 'ollama', 'anthropic', 'openai', or 'openrouter'.")
 
     @staticmethod
     def _ensure_initialized() -> LLMProvider:

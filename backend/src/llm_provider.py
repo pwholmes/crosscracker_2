@@ -6,10 +6,12 @@ allowing CrossCracker to work with different LLM backends transparently.
 """
 
 from abc import ABC, abstractmethod
+import logging
 import re
 from typing import Any
 from model import Entry, Candidate
 
+logger = logging.getLogger("src.llm_provider")
 
 class LLMProvider(ABC):
     """
@@ -65,11 +67,7 @@ class LLMProvider(ABC):
         if not candidates:
             return []
 
-        prompt = self._create_scoring_prompt(
-            entry,
-            candidates,
-            include_pattern_in_task=self._include_pattern_in_scoring_task()
-        )
+        prompt = self._create_scoring_prompt(entry, candidates)
         output = self._request_scoring(prompt, search_level, entry)
         self._apply_scored_confidences(output, candidates)
 
@@ -106,7 +104,8 @@ class LLMProvider(ABC):
         try:
             output = self._request_verify(prompt, entry)
             return output.strip() == "Yes"
-        except Exception:
+        except Exception as exc:
+            logger.warning("LLM verification failed for entry %s (%s)", entry.entry_id, type(exc).__name__)
             return False
 
 
@@ -124,10 +123,6 @@ class LLMProvider(ABC):
     def _request_verify(self, prompt: str, entry: Entry) -> str:
         """Issue a verification request to the provider and return raw text output."""
         pass
-
-    def _include_pattern_in_scoring_task(self) -> bool:
-        """Whether scoring prompts should include PATTERN in the task description."""
-        return False
 
     def _add_provider_candidates(
         self,
@@ -166,7 +161,7 @@ class LLMProvider(ABC):
         prompt += "- DO NOT truncate or alter a CANDIDATE to fit the LENGTH, even if it seems like a good semantic fit.\n"
         prompt += "- DO alter a CANDIDATE's plurality or verb tense to match the TARGET CLUE.\n"
         if valid_pattern:
-            prompt += f"The PATTERN of known letters is: {pattern}"
+            prompt += f"The PATTERN of known letters is: {pattern}\n"
             prompt += "- A normalized CANDIDATE should match this PATTERN, where a period . is an unknown character.\n"
             prompt += "- When a PATTERN has only one or two unknown letters, focus on finding CANDIDATES that match the PATTERN exactly.\n"
         prompt += "- HINTS are past crossword clue-answer pairs semantically similar to the TARGET CLUE.\n"
@@ -192,15 +187,13 @@ class LLMProvider(ABC):
     def _create_scoring_prompt(
         self,
         entry: Entry,
-        candidates: dict[str, Candidate],
-        include_pattern_in_task: bool = False
+        candidates: dict[str, Candidate]
     ) -> str:
         """Create a prompt for scoring candidate answers against a clue."""
         clue = entry.clue
         hints = entry.hints
 
-        task_target = "CLUE and PATTERN" if include_pattern_in_task else "CLUE"
-        prompt = f"TASK: Evaluate how well each CANDIDATE answer fits the {task_target}.\n"
+        prompt = "TASK: Evaluate how well each CANDIDATE answer fits the CLUE.\n"
         prompt += "\nRULES:\n"
         prompt += "- For each CANDIDATE, determine if it is a plausible answer for the CLUE.\n"
         prompt += "- HINTS are provided for context but are not exhaustive.\n"

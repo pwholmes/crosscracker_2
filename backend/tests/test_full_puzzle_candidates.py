@@ -14,9 +14,9 @@ from __future__ import annotations
 from typing import Dict, List, Tuple, TypedDict
 from unittest.mock import patch
 
-from src.puzzles.crosshare_daybreak_15_9x9 import create_grid
-from src.solver import Solver
-from src.model import Entry, Candidate
+from puzzles.crosshare_daybreak_15_9x9 import create_grid
+from solver import Solver
+from model import Entry, Candidate
 
 
 class CandidateItem(TypedDict):
@@ -117,8 +117,8 @@ def test_full_puzzle_scored_candidates_exercises_backtracking():
         return False
     
     # Patch the function as imported into the solver module.
-    with patch("src.solver.LLM.generate_candidates", side_effect=mock_generate), \
-         patch("src.solver.LLM.verify_answer", side_effect=mock_verify):
+    with patch("solver.LLM.generate_candidates", side_effect=mock_generate), \
+         patch("solver.LLM.verify_answer", side_effect=mock_verify):
         solver = Solver(grid)
 
         events: list[str] = []

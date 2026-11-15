@@ -3,13 +3,15 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any
 
 from dotenv import load_dotenv
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
-load_dotenv(BASE_DIR / ".env")
+# This local app treats the project .env as authoritative, including after restarts
+# from terminals or editor tasks that still carry older environment values.
+load_dotenv(BASE_DIR / ".env", override=True)
 
 
 def _get_str(name: str, default: str) -> str:
@@ -37,16 +39,6 @@ def _get_json(name: str, default: Any) -> Any:
     return json.loads(value)
 
 
-class ClaudeGenerationTuning(TypedDict):
-    effort: str
-
-
-class OllamaGenerationTuning(TypedDict):
-    temperature: float
-    top_p: float
-    top_k: int
-
-
 CANDIDATE_LLM_CONFIDENCE_WEIGHT = _get_float("CANDIDATE_LLM_CONFIDENCE_WEIGHT", 0.6)
 CANDIDATE_LOGPROB_CONFIDENCE_WEIGHT = _get_float("CANDIDATE_LOGPROB_CONFIDENCE_WEIGHT", 0.4)
 CANDIDATE_BACKTRACK_PENALTY = _get_int("CANDIDATE_BACKTRACK_PENALTY", 25)
@@ -66,47 +58,15 @@ LLM_MAX_SEARCH_LEVEL = _get_int("LLM_MAX_SEARCH_LEVEL", 2)
 LLM_DEFAULT_CONFIDENCE = _get_float("LLM_DEFAULT_CONFIDENCE", 30.0)
 LLM_MAX_CANDIDATES = _get_json("LLM_MAX_CANDIDATES", [7, 12, 15])
 
-OLLAMA_GENERATION_LEVEL_0_TEMPERATURE = _get_float("OLLAMA_GENERATION_LEVEL_0_TEMPERATURE", 0.25)
-OLLAMA_GENERATION_LEVEL_0_TOP_P = _get_float("OLLAMA_GENERATION_LEVEL_0_TOP_P", 0.8)
-OLLAMA_GENERATION_LEVEL_0_TOP_K = _get_int("OLLAMA_GENERATION_LEVEL_0_TOP_K", 10)
-OLLAMA_GENERATION_LEVEL_1_TEMPERATURE = _get_float("OLLAMA_GENERATION_LEVEL_1_TEMPERATURE", 0.70)
-OLLAMA_GENERATION_LEVEL_1_TOP_P = _get_float("OLLAMA_GENERATION_LEVEL_1_TOP_P", 0.9)
-OLLAMA_GENERATION_LEVEL_1_TOP_K = _get_int("OLLAMA_GENERATION_LEVEL_1_TOP_K", 30)
-OLLAMA_GENERATION_LEVEL_2_TEMPERATURE = _get_float("OLLAMA_GENERATION_LEVEL_2_TEMPERATURE", 1.00)
-OLLAMA_GENERATION_LEVEL_2_TOP_P = _get_float("OLLAMA_GENERATION_LEVEL_2_TOP_P", 0.95)
-OLLAMA_GENERATION_LEVEL_2_TOP_K = _get_int("OLLAMA_GENERATION_LEVEL_2_TOP_K", 60)
-OLLAMA_CANDIDATE_GENERATION_TUNING_PARAMS: list[OllamaGenerationTuning] = [
-    {
-        "temperature": OLLAMA_GENERATION_LEVEL_0_TEMPERATURE,
-        "top_p": OLLAMA_GENERATION_LEVEL_0_TOP_P,
-        "top_k": OLLAMA_GENERATION_LEVEL_0_TOP_K,
-    },
-    {
-        "temperature": OLLAMA_GENERATION_LEVEL_1_TEMPERATURE,
-        "top_p": OLLAMA_GENERATION_LEVEL_1_TOP_P,
-        "top_k": OLLAMA_GENERATION_LEVEL_1_TOP_K,
-    },
-    {
-        "temperature": OLLAMA_GENERATION_LEVEL_2_TEMPERATURE,
-        "top_p": OLLAMA_GENERATION_LEVEL_2_TOP_P,
-        "top_k": OLLAMA_GENERATION_LEVEL_2_TOP_K,
-    },
-]
-OLLAMA_TIMEOUT_SECONDS = _get_int("OLLAMA_TIMEOUT_SECONDS", 120)
+# Shared request limits; adapters translate these into their native API fields.
+# Output budgets include reasoning tokens on models that use them.
+LLM_TIMEOUT_SECONDS = _get_int("LLM_TIMEOUT_SECONDS", 120)
+LLM_MAX_OUTPUT_TOKENS = _get_int("LLM_MAX_OUTPUT_TOKENS", 8192)
+LLM_VERIFY_MAX_OUTPUT_TOKENS = _get_int("LLM_VERIFY_MAX_OUTPUT_TOKENS", 4096)
+LLM_MAX_RETRIES = 0
+
 OLLAMA_KEEP_ALIVE = _get_str("OLLAMA_KEEP_ALIVE", "30m")
 OLLAMA_TOP_LOGPROBS = _get_int("OLLAMA_TOP_LOGPROBS", 5)
-
-CLAUDE_CANDIDATE_GENERATION_TUNING_PARAMS: list[ClaudeGenerationTuning] = [
-    {
-        "effort": "high",
-    },
-    {
-        "effort": "xhigh",
-    },
-    {
-        "effort": "max",
-    },
-]
 
 CHROMA_HOST = _get_str("CHROMA_HOST", "localhost")
 CHROMA_PORT = _get_int("CHROMA_PORT", 8001)

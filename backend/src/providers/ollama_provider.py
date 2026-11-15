@@ -12,9 +12,10 @@ from typing import Any, cast
 from dotenv import load_dotenv
 
 from config import (
-    OLLAMA_CANDIDATE_GENERATION_TUNING_PARAMS,
+    LLM_MAX_OUTPUT_TOKENS,
+    LLM_VERIFY_MAX_OUTPUT_TOKENS,
+    LLM_TIMEOUT_SECONDS,
     OLLAMA_KEEP_ALIVE,
-    OLLAMA_TIMEOUT_SECONDS,
     OLLAMA_TOP_LOGPROBS,
 )
 from llm_provider import LLMProvider
@@ -42,8 +43,6 @@ class OllamaProvider(LLMProvider):
             hints_str = ", ".join(f"'{clue}'->{answer}" for clue, answer, _ in entry.hints)
             logger.debug(f"[LLM GENERATE HINTS] {hints_str}")
 
-        tuning_params = cast(list[dict[str, float | int]], OLLAMA_CANDIDATE_GENERATION_TUNING_PARAMS)
-
         response = requests.post(
             self.url,
             json={
@@ -53,9 +52,9 @@ class OllamaProvider(LLMProvider):
                 "logprobs": True,
                 "top_logprobs": OLLAMA_TOP_LOGPROBS,
                 "keep_alive": OLLAMA_KEEP_ALIVE,
-                "options": tuning_params[search_level]
+                "options": {"num_predict": LLM_MAX_OUTPUT_TOKENS}
             },
-            timeout=OLLAMA_TIMEOUT_SECONDS
+            timeout=LLM_TIMEOUT_SECONDS
         )
         response.raise_for_status()
         result: dict[str, Any] = response.json()
@@ -70,9 +69,10 @@ class OllamaProvider(LLMProvider):
                 "model": self.model_name,
                 "prompt": prompt,
                 "stream": False,
-                "keep_alive": OLLAMA_KEEP_ALIVE
+                "keep_alive": OLLAMA_KEEP_ALIVE,
+                "options": {"num_predict": LLM_MAX_OUTPUT_TOKENS}
             },
-            timeout=OLLAMA_TIMEOUT_SECONDS
+            timeout=LLM_TIMEOUT_SECONDS
         )
         response.raise_for_status()
         result: dict[str, Any] = response.json()
@@ -88,18 +88,15 @@ class OllamaProvider(LLMProvider):
                 "model": self.model_name,
                 "prompt": prompt,
                 "stream": False,
-                "keep_alive": OLLAMA_KEEP_ALIVE
+                "keep_alive": OLLAMA_KEEP_ALIVE,
+                "options": {"num_predict": LLM_VERIFY_MAX_OUTPUT_TOKENS}
             },
-            timeout=OLLAMA_TIMEOUT_SECONDS
+            timeout=LLM_TIMEOUT_SECONDS
         )
         response.raise_for_status()
         result: dict[str, Any] = response.json()
         output = result.get("response", "")
         return str(output)
-
-    def _include_pattern_in_scoring_task(self) -> bool:
-        """Ollama scoring prompt historically includes PATTERN in the task line."""
-        return True
 
     def _add_provider_candidates(
         self,

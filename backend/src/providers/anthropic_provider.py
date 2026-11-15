@@ -1,5 +1,5 @@
 """
-Claude LLM provider implementation via Anthropic API.
+Anthropic LLM provider implementation for Claude models.
 
 Handles communication with Claude models through the Anthropic SDK.
 Since Claude doesn't expose logprobs like Ollama, we rely on LLM-scored confidence only.
@@ -7,15 +7,20 @@ Since Claude doesn't expose logprobs like Ollama, we rely on LLM-scored confiden
 
 import logging
 import os
-from typing import Any, cast
+from typing import Any
 from dotenv import load_dotenv
-from config import CLAUDE_CANDIDATE_GENERATION_TUNING_PARAMS
+from config import (
+    LLM_MAX_OUTPUT_TOKENS,
+    LLM_VERIFY_MAX_OUTPUT_TOKENS,
+    LLM_TIMEOUT_SECONDS,
+    LLM_MAX_RETRIES,
+)
 from llm_provider import LLMProvider
 from model import Entry
-from anthropic import Anthropic, AsyncAnthropic
+from anthropic import Anthropic
 
 
-logger = logging.getLogger("src.providers.claude")
+logger = logging.getLogger("src.providers.anthropic")
 
 
 def _extract_text_from_response(response: Any) -> str:
@@ -44,22 +49,23 @@ def _extract_text_from_response(response: Any) -> str:
     return ""
 
 
-class ClaudeProvider(LLMProvider):
+class AnthropicProvider(LLMProvider):
     """
     LLM provider implementation for Anthropic Claude models.
     """
 
     def __init__(self):
-        """Initialize Claude provider from environment variables."""
+        """Initialize Anthropic provider from environment variables."""
         load_dotenv()
-        api_key = os.environ.get("CLAUDE_API_KEY")
+        api_key = os.environ.get("ANTHROPIC_API_KEY")
         if not api_key:
-            raise ValueError("CLAUDE_API_KEY environment variable is not set")
+            raise ValueError("ANTHROPIC_API_KEY environment variable is not set")
 
-        self.model_name: str = os.environ.get("CLAUDE_MODEL", "claude-haiku-4-5")
-        self.client = Anthropic(api_key=api_key)
-        self.async_client = AsyncAnthropic(api_key=api_key)
-        logger.debug(f"Initialized Claude provider: model={self.model_name}")
+        self.model_name: str = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-4-5")
+        self.client = Anthropic(
+            api_key=api_key, timeout=LLM_TIMEOUT_SECONDS, max_retries=LLM_MAX_RETRIES
+        )
+        logger.debug(f"Initialized Anthropic provider: model={self.model_name}")
 
 
     def _request_generation(self, prompt: str, search_level: int, entry: Entry) -> tuple[str, Any]:
@@ -69,17 +75,10 @@ class ClaudeProvider(LLMProvider):
             hints_str = ", ".join(f"'{clue}'->{answer}" for clue, answer, _ in entry.hints)
             logger.debug(f"[LLM GENERATE HINTS] {hints_str}")
 
-        # Mirror Ollama behavior: generation creativity scales by search level.
-        tuning_params = cast(list[dict[str, float | int | str]], CLAUDE_CANDIDATE_GENERATION_TUNING_PARAMS)
-        clamped_level = max(0, min(search_level, len(tuning_params) - 1))
-        tuning = tuning_params[clamped_level]
-        effort: str = cast(str, tuning["effort"])
-
         response = self.client.messages.create(
             model=self.model_name,
-            max_tokens=1024,
+            max_tokens=LLM_MAX_OUTPUT_TOKENS,
             cache_control={"type": "ephemeral"},
-            output_config=cast(Any, {"effort": effort}),
             messages=[
                 {"role": "user", "content": prompt}
             ]
@@ -91,7 +90,7 @@ class ClaudeProvider(LLMProvider):
         """Issue a scoring request to Claude and return raw text output."""
         response = self.client.messages.create(
             model=self.model_name,
-            max_tokens=1024,
+            max_tokens=LLM_MAX_OUTPUT_TOKENS,
             messages=[
                 {"role": "user", "content": prompt}
             ]
@@ -103,7 +102,7 @@ class ClaudeProvider(LLMProvider):
         logger.debug(f"[LLM VERIFY] Clue: '{entry.clue}' | Length: {entry.length}")
         response = self.client.messages.create(
             model=self.model_name,
-            max_tokens=10,
+            max_tokens=LLM_VERIFY_MAX_OUTPUT_TOKENS,
             messages=[
                 {"role": "user", "content": prompt}
             ]

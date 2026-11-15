@@ -1,6 +1,6 @@
 import pytest
-from src.vector import open_database, query_database
-from src.model import Entry, Cell
+from vector import open_database, query_database
+from model import Entry, Cell
 
 
 def create_cell_grid(rows: int, columns: int) -> list[list[Cell]]:

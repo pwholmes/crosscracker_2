@@ -5,8 +5,8 @@ from unit tests using: pytest -m integration
 """
 
 import pytest
-from src.llm import LLM
-from src.model import Entry, Cell, Candidate
+from llm import LLM
+from model import Entry, Cell, Candidate
 
 
 def create_test_entry(clue: str, answer: str, length: int) -> Entry:
@@ -34,9 +34,9 @@ def test_verify_answer_integration():
     """Integration test that calls the real LLM endpoint."""
     # Test with a clearly correct answer
     # Create a test entry for verification
-    from src.model import Cell
+    from model import Cell
     grid = [[Cell(0, i) for i in range(5)]]
-    from src.model import Entry
+    from model import Entry
     entry = Entry("1A", "Capital of France", "PARIS", grid, (0, 0), 5)
     result = LLM.verify_answer(entry, "PARIS")
     assert isinstance(result, bool)

@@ -1,5 +1,5 @@
-from src.heuristics import BasicStrategy
-from src.model import Candidate, Cell, Entry, Grid, Placement
+from heuristics import BasicStrategy
+from model import Candidate, Cell, Entry, Grid, Placement
 
 
 def _create_fallback_test_grid() -> Grid:
@@ -26,7 +26,7 @@ def _place_entry(entry: Entry, answer: str) -> None:
     assert placed
 
 
-def test_select_best_fallback_target_prefers_more_unfilled_crossings() -> None:
+def test_select_best_fallback_target_prefers_more_unfilled_crossings(monkeypatch) -> None:
     grid = _create_fallback_test_grid()
 
     # Place middle and bottom across entries:
@@ -35,6 +35,9 @@ def test_select_best_fallback_target_prefers_more_unfilled_crossings() -> None:
     # So 1A should have the highest fallback score.
     _place_entry(grid.entries["2A"], "CD")
     _place_entry(grid.entries["3A"], "EF")
+
+    # This test compares crossing counts, so candidate retrieval needs no LLM.
+    monkeypatch.setattr("llm.LLM.generate_candidates", lambda *args: [])
 
     selected = BasicStrategy.select_best_fallback_target(grid)
 

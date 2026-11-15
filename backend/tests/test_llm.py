@@ -1,7 +1,7 @@
 from unittest.mock import Mock, patch
 import pytest
-from src.llm import LLM
-from src.model import Entry, Cell, Candidate
+from llm import LLM
+from model import Entry, Cell, Candidate
 
 
 def create_test_entry(clue: str, answer: str, length: int) -> Entry:
@@ -28,7 +28,7 @@ def test_generate_candidates_with_mock():
     }
     mock_scoring_response.raise_for_status = Mock()
     
-    with patch('src.providers.ollama_provider.requests.post', side_effect=[mock_generation_response, mock_scoring_response]) as mock_post:
+    with patch('providers.ollama_provider.requests.post', side_effect=[mock_generation_response, mock_scoring_response]) as mock_post:
         candidates = LLM.generate_candidates(entry, pattern=".....", search_level=0)
         
         # Verify requests.post was called twice (generation + scoring)
@@ -54,7 +54,7 @@ def test_generate_candidates_with_malformed_response():
     }
     mock_response.raise_for_status = Mock()
     
-    with patch('src.providers.ollama_provider.requests.post', return_value=mock_response):
+    with patch('providers.ollama_provider.requests.post', return_value=mock_response):
         candidates = LLM.generate_candidates(entry, pattern=".....", search_level=0)
         
         # Should return empty list or only valid candidates
@@ -66,7 +66,7 @@ def test_generate_candidates_with_network_error():
     """Test that generate_candidates raises on network errors."""
     entry = create_test_entry("Test clue", "TESTS", 5)
     
-    with patch('src.providers.ollama_provider.requests.post', side_effect=Exception("Network error")):
+    with patch('providers.ollama_provider.requests.post', side_effect=Exception("Network error")):
         with pytest.raises(Exception, match="Network error"):
             LLM.generate_candidates(entry, pattern=".....", search_level=0)
 
@@ -143,7 +143,7 @@ def test_generate_candidates_with_hook():
     LLM.set_generate_candidates_hook(mock_hook)
     
     try:
-        with patch('src.providers.ollama_provider.requests.post') as mock_post:
+        with patch('providers.ollama_provider.requests.post') as mock_post:
             candidates = LLM.generate_candidates(entry, pattern=".....", search_level=0)
             
             # Verify hook was called with correct parameters (entry, pattern, search_level)
@@ -171,7 +171,7 @@ def test_verify_answer_returns_true_for_yes():
     }
     mock_response.raise_for_status = Mock()
     
-    with patch('src.providers.ollama_provider.requests.post', return_value=mock_response) as mock_post:
+    with patch('providers.ollama_provider.requests.post', return_value=mock_response) as mock_post:
         result = LLM.verify_answer(entry, answer)
         
         # Verify the result is True
@@ -198,7 +198,7 @@ def test_verify_answer_returns_false_for_no():
     }
     mock_response.raise_for_status = Mock()
     
-    with patch('src.providers.ollama_provider.requests.post', return_value=mock_response):
+    with patch('providers.ollama_provider.requests.post', return_value=mock_response):
         result = LLM.verify_answer(entry, answer)
         assert result is False
 
@@ -219,7 +219,7 @@ def test_verify_answer_returns_false_for_other_response():
         }
         mock_response.raise_for_status = Mock()
         
-        with patch('src.providers.ollama_provider.requests.post', return_value=mock_response):
+        with patch('providers.ollama_provider.requests.post', return_value=mock_response):
             result = LLM.verify_answer(entry, answer)
             assert result is False, f"Expected False for response '{response_text}'"
 
@@ -230,7 +230,7 @@ def test_verify_answer_handles_network_error():
     answer = "TESTS"
     entry = create_test_entry(clue, answer, len(answer))
     
-    with patch('src.providers.ollama_provider.requests.post', side_effect=Exception("Network error")):
+    with patch('providers.ollama_provider.requests.post', side_effect=Exception("Network error")):
         result = LLM.verify_answer(entry, answer)
         assert result is False
 
@@ -241,7 +241,7 @@ def test_verify_answer_handles_timeout():
     answer = "TESTS"
     entry = create_test_entry(clue, answer, len(answer))
     
-    with patch('src.providers.ollama_provider.requests.post', side_effect=TimeoutError("Request timed out")):
+    with patch('providers.ollama_provider.requests.post', side_effect=TimeoutError("Request timed out")):
         result = LLM.verify_answer(entry, answer)
         assert result is False
 
@@ -255,7 +255,7 @@ def test_verify_answer_handles_http_error():
     mock_response = Mock()
     mock_response.raise_for_status.side_effect = Exception("HTTP 500")
     
-    with patch('src.providers.ollama_provider.requests.post', return_value=mock_response):
+    with patch('providers.ollama_provider.requests.post', return_value=mock_response):
         result = LLM.verify_answer(entry, answer)
         assert result is False
 
@@ -272,7 +272,7 @@ def test_verify_answer_uses_correct_timeout():
     }
     mock_response.raise_for_status = Mock()
     
-    with patch('src.providers.ollama_provider.requests.post', return_value=mock_response) as mock_post:
+    with patch('providers.ollama_provider.requests.post', return_value=mock_response) as mock_post:
         result = LLM.verify_answer(entry, answer)
         
         # Verify the call was made with a timeout
