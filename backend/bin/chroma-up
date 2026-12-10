@@ -1,0 +1,4 @@
+CHROMA_DB_DIR=/home/pwholmes/dev/crosscracker-data/chroma
+
+echo "Starting ChromaDB server from $CHROMA_DB_DIR..."
+chroma run --path "$CHROMA_DB_DIR" --port 8001
