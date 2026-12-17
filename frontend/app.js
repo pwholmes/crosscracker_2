@@ -1285,7 +1285,7 @@ saveSolutionBtn?.addEventListener('click', async () => {
 
 	setState(AppState.COMPLETED_SOLVED_SAVING, null, 'ui:save-solution');
 	try {
-		const res = await fetch('/api/save_recording', {
+		const res = await fetch(API_BASE + '/api/save_recording', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 		});
